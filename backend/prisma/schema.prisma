@@ -1,0 +1,265 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PapelUsuario {
+  ALUNO
+  PROFESSOR
+  RESPONSAVEL
+  ADMIN
+}
+
+enum TipoExercicio {
+  MULTIPLA_ESCOLHA
+  VF
+  COMPLETE
+  ARRASTAR
+  RELACIONAR
+  IMAGEM
+  AUDIO
+  MATEMATICA
+  LEITURA
+}
+
+enum NivelSimulado {
+  FACIL
+  MEDIO
+  DIFICIL
+}
+
+model Usuario {
+  id               String   @id @default(uuid())
+  nome             String
+  email            String   @unique
+  senha_hash       String
+  papel            PapelUsuario @default(ALUNO)
+  idioma_preferido String   @default("pt-BR")
+  avatar_id        String?
+  data_nascimento  DateTime?
+  nome_responsavel String?
+  cpf_responsavel  String?
+  
+  // Recompensas Gamificadas
+  xp               Int      @default(0)
+  ofensiva         Int      @default(0)
+  cristais         Int      @default(0)
+
+  criado_em        DateTime @default(now())
+
+  // Relacionamentos
+  turmas_lecionadas Turma[]           @relation("ProfessorTurma")
+  matriculas_aluno  Matricula[]       @relation("AlunoMatricula")
+  matriculas_resp   Matricula[]       @relation("ResponsavelMatricula")
+  respostas         Resposta[]
+  progressos        Progresso[]
+  conquistas        Aluno_Conquista[]
+  xp_historico      Xp_Historico[]
+
+  // 🔥 CORREÇÃO: O Prisma exige a via de mão dupla para as redações!
+  redacoes_criadas  Redacao_Tema[]
+  redacoes_enviadas Redacao_Entrega[]
+}
+
+model Turma {
+  id           String      @id @default(uuid())
+  nome         String
+  ano_letivo   Int
+  professor_id String
+  
+  professor    Usuario     @relation("ProfessorTurma", fields: [professor_id], references: [id])
+  matriculas   Matricula[]
+}
+
+model Matricula {
+  id             String   @id @default(uuid())
+  aluno_id       String
+  turma_id       String
+  responsavel_id String?
+
+  aluno       Usuario  @relation("AlunoMatricula", fields: [aluno_id], references: [id])
+  turma       Turma    @relation(fields: [turma_id], references: [id])
+  responsavel Usuario? @relation("ResponsavelMatricula", fields: [responsavel_id], references: [id])
+}
+
+model Materia {
+  id        String     @id @default(uuid())
+  nome      String     @unique
+  
+  modulos   Modulo[]
+  simulados Simulado[]
+}
+
+model Modulo {
+  id         String   @id @default(uuid())
+  materia_id String
+  ano        Int
+  titulo     String
+  ordem      Int
+
+  materia    Materia  @relation(fields: [materia_id], references: [id])
+  aulas      Aula[]
+}
+
+model Aula {
+  id           String   @id @default(uuid())
+  modulo_id    String
+  titulo       String
+  descricao    String?
+  video_url    String?
+  material_url String?     // 🔥 NOVO: Link para PDF, Drive, Canva, etc.
+  ordem        Int
+
+  modulo       Modulo          @relation(fields: [modulo_id], references: [id])
+  traducoes    Aula_Traducao[]
+  exercicios   Exercicio[]
+  progressos   Progresso[]     // 🔥 NOVO: Relação para saber quem concluiu
+}
+
+model Aula_Traducao {
+  id          String  @id @default(uuid())
+  aula_id     String
+  idioma      String  // ex: "es", "en"
+  titulo      String
+  descricao   String?
+  legenda_url String?
+
+  aula        Aula    @relation(fields: [aula_id], references: [id])
+}
+
+model Exercicio {
+  id          String        @id @default(uuid())
+  aula_id     String?
+  tipo        TipoExercicio
+  enunciado   String
+  dificuldade Int           @default(1)
+  pontos_xp   Int           @default(10)
+
+  aula        Aula?                @relation(fields: [aula_id], references: [id])
+  traducoes   Exercicio_Traducao[]
+  questoes    Simulado_Questao[]
+  respostas   Resposta[]
+}
+
+model Exercicio_Traducao {
+  id           String    @id @default(uuid())
+  exercicio_id String
+  idioma       String
+  enunciado    String
+  opcoes       Json?
+
+  exercicio    Exercicio @relation(fields: [exercicio_id], references: [id])
+}
+
+model Simulado {
+  id         String        @id @default(uuid())
+  ano        Int
+  materia_id String
+  nivel      NivelSimulado
+  titulo     String
+
+  materia    Materia            @relation(fields: [materia_id], references: [id])
+  questoes   Simulado_Questao[]
+}
+
+model Simulado_Questao {
+  id           String    @id @default(uuid())
+  simulado_id  String
+  exercicio_id String
+  ordem        Int
+
+  simulado     Simulado  @relation(fields: [simulado_id], references: [id])
+  exercicio    Exercicio @relation(fields: [exercicio_id], references: [id])
+}
+
+model Resposta {
+  id            String   @id @default(uuid())
+  aluno_id      String
+  exercicio_id  String
+  resposta_dada Json
+  correta       Boolean
+  tempo_gasto   Int?     // em segundos
+  respondido_em DateTime @default(now())
+
+  aluno         Usuario   @relation(fields: [aluno_id], references: [id])
+  exercicio     Exercicio @relation(fields: [exercicio_id], references: [id])
+}
+
+model Progresso {
+  id           String    @id @default(uuid())
+  aluno_id     String
+  aula_id      String    // 🔥 ATUALIZADO: Agora aponta direto para a aula
+  percentual   Float     @default(100.0) 
+  concluido_em DateTime? @default(now())
+
+  aluno        Usuario   @relation(fields: [aluno_id], references: [id])
+  aula         Aula      @relation(fields: [aula_id], references: [id]) // 🔥 RELAÇÃO REAL
+
+  @@unique([aluno_id, aula_id]) // 🔥 TRAVA ANTI-FARM: Impede concluir 2 vezes!
+}
+
+model Conquista {
+  id         String   @id @default(uuid())
+  codigo     String   @unique
+  nome       String
+  descricao  String?
+  icone_url  String?
+  criterio   Json?
+
+  alunos     Aluno_Conquista[]
+}
+
+model Aluno_Conquista {
+  id           String    @id @default(uuid())
+  aluno_id     String
+  conquista_id String
+  obtida_em    DateTime  @default(now())
+
+  aluno        Usuario   @relation(fields: [aluno_id], references: [id])
+  conquista    Conquista @relation(fields: [conquista_id], references: [id])
+}
+
+model Xp_Historico {
+  id         String   @id @default(uuid())
+  aluno_id   String
+  origem     String   // ex: "exercicio", "simulado", "frequencia"
+  quantidade Int
+  criado_em  DateTime @default(now())
+
+  aluno      Usuario  @relation(fields: [aluno_id], references: [id])
+}
+
+model Idioma {
+  id     String @id @default(uuid())
+  codigo String @unique // pt-BR, es, en
+  nome   String
+}
+
+model Redacao_Tema {
+  id             String   @id @default(uuid())
+  titulo         String
+  descricao      String   @db.Text
+  criterios      String   @db.Text
+  limite_linhas  Int      @default(30)
+  professor_id   String
+  criado_em      DateTime @default(now())
+
+  professor      Usuario  @relation(fields: [professor_id], references: [id])
+  entregas       Redacao_Entrega[]
+}
+
+model Redacao_Entrega {
+  id             String   @id @default(uuid())
+  tema_id        String
+  aluno_id       String
+  texto          String   @db.Text
+  nota           Float?
+  feedback       String?  @db.Text
+  enviado_em     DateTime @default(now())
+
+  tema           Redacao_Tema @relation(fields: [tema_id], references: [id])
+  aluno          Usuario      @relation(fields: [aluno_id], references: [id])
+}

@@ -1,0 +1,29 @@
+# Dependências do Node
+node_modules/
+package-lock.json
+yarn.lock
+
+# ⚠️ Variáveis de Ambiente (NUNCA SUBA ISSO PARA O GITHUB)
+.env
+.env.*
+!.env.example
+
+# Logs de Erro
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Pastas de Build (Se usar TypeScript ou compilar no futuro)
+dist/
+build/
+
+# Arquivos temporários do Prisma e Banco de Dados (caso use SQLite local)
+*.db
+*.db-journal
+*.sqlite
+
+# Arquivos do Sistema Operacional (Lixo do Windows/Mac)
+.DS_Store
+Thumbs.db

@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  /* Cores vibrantes estilo Duolingo da Cliente */
+  --color-tiale-azul: #1CB0F6;
+  --color-tiale-azulescuro: #1899D6;
+  --color-tiale-rosa: #FF4B4B;
+  --color-tiale-rosaescuro: #D33131;
+  --color-tiale-amarelo: #FFC800;
+  --color-tiale-amareloescuro: #D4A600;
+  --color-tiale-fundo: #F7F7F7;
+}
+
+/* Isso aqui garante que o fundo de todas as telas seja o nosso cinza clarinho */
+body {
+  background-color: var(--color-tiale-fundo);
+}
