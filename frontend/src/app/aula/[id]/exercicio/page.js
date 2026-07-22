@@ -2,26 +2,28 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-// 🔥 O caminho aqui precisa de 4 '../' para sair de aula/[id]/exercicio/page.js
 import api from '../../../../services/api'; 
 import { useLanguage } from '../../../../contexts/LanguageContext';
 import { X, Heart, Check, Volume2, Loader2, Trophy } from 'lucide-react';
 
 export default function AulaInterativa() {
   const router = useRouter();
-  const params = useParams(); // Puxa o ID da aula da URL
+  const params = useParams(); 
   const { t, narrar } = useLanguage();
   
   const [exercicios, setExercicios] = useState([]);
   const [indiceAtual, setIndiceAtual] = useState(0);
   const [carregando, setCarregando] = useState(true);
+  const [verificando, setVerificando] = useState(false); // 🔥 Novo estado para travar botão duplo
   
   const [opcaoSelecionada, setOpcaoSelecionada] = useState(null);
   const [status, setStatus] = useState('pendente'); 
   const [vidas, setVidas] = useState(5);
   const [finalizado, setFinalizado] = useState(false);
+  
+  // 🔥 Guarda o ID da resposta certa caso o aluno erre (recebido do backend)
+  const [idCorretaRevelada, setIdCorretaRevelada] = useState(null);
 
-  // Busca os exercícios dessa aula no backend
   useEffect(() => {
     if (!params || !params.id) return;
 
@@ -52,7 +54,6 @@ export default function AulaInterativa() {
     );
   }
 
-  // Se o aluno terminou todos os exercícios
   if (finalizado) {
     return (
       <div className="min-h-screen bg-white flex flex-col items-center justify-center text-center p-6 animate-fade-in">
@@ -66,37 +67,38 @@ export default function AulaInterativa() {
     );
   }
 
-  // Prepara a questão atual
   const exercicioAtual = exercicios[indiceAtual];
-  // Pega a tradução correta
   const traducao = exercicioAtual.traducoes.find(t => t.idioma === 'pt-BR') || exercicioAtual.traducoes[0];
   const opcoes = traducao?.opcoes || []; 
   const progresso = (indiceAtual / exercicios.length) * 100;
 
+  // 🔥 O SERVIDOR É QUEM JULGA AGORA!
   const verificarResposta = async () => {
     if (!opcaoSelecionada) return;
+    setVerificando(true);
     
-    // Procura qual opção é a correta no JSON
-    const opcaoCorreta = opcoes.find(o => o.correta === true);
-    const acertou = opcaoSelecionada === opcaoCorreta?.id;
-
-    if (acertou) {
-      setStatus('correto');
-      narrar('Muito bem! Resposta correta.');
-    } else {
-      setStatus('erro');
-      setVidas(vidas - 1);
-      narrar(`Ops! A resposta correta era ${opcaoCorreta?.texto || 'a outra'}`);
-    }
-
     try {
-      await api.post(`/exercicios/${exercicioAtual.id}/responder`, {
+      const resp = await api.post(`/exercicios/${exercicioAtual.id}/responder`, {
         resposta_dada: opcaoSelecionada,
-        correta: acertou,
-        tempo_gasto: 10 
+        tempo_gasto: 10 // Depois podemos calcular isso em tempo real se quiser
       });
+
+      const { correta, opcao_correta_id } = resp.data;
+
+      if (correta) {
+        setStatus('correto');
+        narrar('Muito bem! Resposta correta.');
+      } else {
+        setStatus('erro');
+        setVidas(vidas - 1);
+        setIdCorretaRevelada(opcao_correta_id); // Salva a certa revelada pelo backend
+        narrar(`Ops! Essa não era a correta.`);
+      }
     } catch (error) {
       console.error("Erro ao registrar a resposta", error);
+      alert("Erro de conexão. Tente novamente!");
+    } finally {
+      setVerificando(false);
     }
   };
 
@@ -111,12 +113,14 @@ export default function AulaInterativa() {
       setIndiceAtual(indiceAtual + 1);
       setStatus('pendente');
       setOpcaoSelecionada(null);
+      setIdCorretaRevelada(null);
     } else {
       setFinalizado(true);
     }
   };
 
-  const textoCorreta = opcoes.find(o => o.correta === true)?.texto || 'Opção correta';
+  // Pega o texto da certa APENAS se o backend tiver revelado
+  const textoCorreta = opcoes.find(o => o.id === idCorretaRevelada)?.texto || 'a outra alternativa';
 
   return (
     <div className="min-h-screen bg-white flex flex-col font-sans fixed inset-0 z-50">
@@ -141,8 +145,6 @@ export default function AulaInterativa() {
 
       {/* 2. ÁREA DA QUESTÃO */}
       <main className="flex-1 w-full max-w-3xl mx-auto p-4 md:p-8 flex flex-col justify-center mb-24 md:mb-32">
-        
-        {/* Enunciado da Questão */}
         <div className="flex items-start gap-4 mb-8">
           <h1 className="text-3xl md:text-4xl font-black text-gray-800 leading-tight flex-1">
             {traducao?.enunciado || exercicioAtual.enunciado}
@@ -155,7 +157,6 @@ export default function AulaInterativa() {
           </button>
         </div>
 
-        {/* Opções */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {opcoes.map((opcao) => {
             const isSelecionada = opcaoSelecionada === opcao.id;
@@ -230,9 +231,9 @@ export default function AulaInterativa() {
 
           <button 
             onClick={status === 'pendente' ? verificarResposta : continuar}
-            disabled={!opcaoSelecionada && status === 'pendente'}
+            disabled={(!opcaoSelecionada && status === 'pendente') || verificando}
             className={`
-              w-full md:w-48 py-4 rounded-2xl text-xl font-black uppercase tracking-wide transition-all
+              w-full md:w-48 py-4 rounded-2xl text-xl font-black uppercase tracking-wide transition-all flex items-center justify-center gap-2
               border-b-4 active:border-b-0 active:translate-y-[4px]
               ${!opcaoSelecionada && status === 'pendente' ? 'bg-gray-200 text-gray-400 border-gray-300 cursor-not-allowed' : ''}
               ${opcaoSelecionada && status === 'pendente' ? 'bg-tiale-azul text-white border-tiale-azulescuro hover:brightness-110' : ''}
@@ -240,7 +241,7 @@ export default function AulaInterativa() {
               ${status === 'erro' ? 'bg-[#EA2B2B] text-white border-[#C92222] hover:brightness-110' : ''}
             `}
           >
-            {status === 'pendente' ? 'Verificar' : 'Continuar'}
+            {verificando ? <Loader2 className="animate-spin" size={24}/> : (status === 'pendente' ? 'Verificar' : 'Continuar')}
           </button>
         </div>
       </footer>

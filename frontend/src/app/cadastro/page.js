@@ -7,7 +7,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { 
   Mail, Lock, Eye, EyeOff, Loader2, Sparkles, Volume2, 
   User, Calendar, CreditCard, Users, ArrowLeft, 
-  CheckCircle, AlertOctagon 
+  CheckCircle, AlertOctagon, ShieldCheck
 } from 'lucide-react';
 
 export default function Cadastro() {
@@ -21,25 +21,24 @@ export default function Cadastro() {
     nomeResponsavel: '',
     email: '',
     senha: '',
-    confirmarSenha: ''
+    confirmarSenha: '',
+    aceiteLGPD: false // 🔥 NOVO: LGPD e Segurança Infantil
   });
 
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [carregando, setCarregando] = useState(false);
-  
-  // 🔥 SISTEMA DE AVISOS BONITOS (TOAST)
   const [notificacao, setNotificacao] = useState(null);
 
   const mostrarAviso = (mensagem, tipo = 'sucesso') => {
     setNotificacao({ mensagem, tipo });
-    // Se for erro, some depois de 4 segundos
     if (tipo === 'erro') {
       setTimeout(() => setNotificacao(null), 4000); 
     }
   };
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    setForm({ ...form, [e.target.name]: value });
   };
 
   const fazerCadastro = async (e) => {
@@ -55,7 +54,6 @@ export default function Cadastro() {
     setCarregando(true);
 
     try {
-      // Converte a data para o formato que o Prisma exige
       const dataFormatadaPrisma = new Date(form.dataNascimento).toISOString();
 
       await api.post('/auth/registrar', {
@@ -67,10 +65,8 @@ export default function Cadastro() {
         senha: form.senha
       });
       
-      // 🔥 O NOVO ALERTA PREMIUM E REDIRECIONAMENTO SUAVE
       mostrarAviso('Conta criada com sucesso! Preparando seu login...', 'sucesso');
       
-      // Espera 2 segundos para o usuário ver a mensagem feliz antes de mudar de tela
       setTimeout(() => {
         router.push('/login');
       }, 2000);
@@ -85,7 +81,7 @@ export default function Cadastro() {
   return (
     <main className="min-h-screen bg-tiale-fundo flex items-center justify-center p-6 relative overflow-hidden">
       
-      {/* 🔥 A TELINHA BONITINHA (TOAST) PARA NOTIFICAÇÕES */}
+      {/* A TELINHA BONITINHA (TOAST) PARA NOTIFICAÇÕES */}
       {notificacao && (
         <div className="fixed top-8 left-1/2 transform -translate-x-1/2 z-[100] animate-fade-in">
           <div className={`flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl border-b-4 ${notificacao.tipo === 'sucesso' ? 'bg-emerald-50 text-emerald-700 border-emerald-500' : 'bg-red-50 text-red-700 border-red-500'}`}>
@@ -109,7 +105,7 @@ export default function Cadastro() {
           <ArrowLeft size={24} strokeWidth={3} />
         </button>
 
-        {/* CABEÇALHO COM NARRADOR */}
+        {/* CABEÇALHO */}
         <div className="text-center mb-8 relative px-12 mt-4 md:mt-0">
           <button 
             type="button"
@@ -134,7 +130,6 @@ export default function Cadastro() {
         <form onSubmit={fazerCadastro} className="space-y-4">
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            
             {/* Nome Completo */}
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -197,8 +192,7 @@ export default function Cadastro() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             {/* Senha */}
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -230,6 +224,23 @@ export default function Cadastro() {
             </div>
           </div>
 
+          {/* 🔥 TERMO DE CONSENTIMENTO LGPD */}
+          <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100 flex items-start gap-3 mt-4">
+            <input 
+              type="checkbox" 
+              name="aceiteLGPD" 
+              id="aceiteLGPD" 
+              required 
+              checked={form.aceiteLGPD} 
+              onChange={handleChange}
+              className="mt-1 w-5 h-5 accent-tiale-azul cursor-pointer"
+            />
+            <label htmlFor="aceiteLGPD" className="text-sm font-bold text-gray-600 cursor-pointer">
+              <span className="flex items-center gap-1 text-tiale-azul mb-1"><ShieldCheck size={16}/> Proteção Infantil (LGPD)</span>
+              Declaro ser o pai, mãe ou responsável legal do aluno e consinto com o tratamento dos dados pessoais acima fornecidos, exclusivamente para fins educacionais e de acesso à plataforma, conforme as diretrizes da Lei nº 13.709/2018 (Lei Geral de Proteção de Dados - LGPD).
+            </label>
+          </div>
+
           {/* Botão de Cadastrar */}
           <button 
             type="submit" disabled={carregando}
@@ -247,7 +258,6 @@ export default function Cadastro() {
 
         </form>
         
-        {/* Ir para Login */}
         <div className="mt-6 pt-4 border-t-2 border-gray-100 text-center">
           <p className="text-gray-500 font-bold mb-3">{t('jaTemConta') || 'Já tem uma conta?'}</p>
           <button 

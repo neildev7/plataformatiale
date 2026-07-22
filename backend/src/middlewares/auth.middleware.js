@@ -17,8 +17,14 @@ const verificarToken = (req, res, next) => {
   const token = partes[1];
 
   try {
-    // Verifica se o token é válido usando o mesmo segredo que usamos no login
-    const segredo = process.env.JWT_SECRET || 'segredo_super_seguro_da_plataforma';
+    // 🔥 AUDITORIA RESOLVIDA: Sem fallback inseguro! Puxa direto do .env
+    const segredo = process.env.JWT_SECRET;
+    
+    if (!segredo) {
+      console.error('FALHA CRÍTICA DE SEGURANÇA: JWT_SECRET não configurado.');
+      return res.status(500).json({ error: 'Erro interno de configuração do servidor.' });
+    }
+
     const usuarioDecodificado = jwt.verify(token, segredo);
     
     // Injeta os dados do usuário na requisição para as próximas rotas usarem
@@ -33,10 +39,12 @@ const verificarToken = (req, res, next) => {
 
 // Middleware extra para bloquear alunos de mexerem onde não devem
 const apenasProfessores = (req, res, next) => {
-  if (req.usuario.papel !== 'PROFESSOR' && req.usuario.papel !== 'ADMIN') {
-    return res.status(403).json({ error: 'Acesso restrito apenas para Professores e Administradores.' });
+  // 🔥 Permite se for PROFESSOR ou ADMIN (Perfeito para a sua irmã!)
+  if (req.usuario && (req.usuario.papel === 'PROFESSOR' || req.usuario.papel === 'ADMIN')) {
+    return next();
   }
-  next();
+
+  return res.status(403).json({ error: 'Acesso negado: Apenas professores ou administradores.' });
 };
 
 module.exports = { verificarToken, apenasProfessores };

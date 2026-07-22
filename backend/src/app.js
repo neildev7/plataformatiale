@@ -1,6 +1,9 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet'); // 🔥 NOVO: Segurança de cabeçalhos HTTP
+const rateLimit = require('express-rate-limit'); // 🔥 NOVO: Proteção contra Força Bruta
+
 const prisma = require('./config/prisma');
 const authRoutes = require('./modules/auth/auth.routes');
 const turmasRoutes = require('./modules/turmas/turmas.routes');
@@ -19,8 +22,28 @@ const rankingRoutes = require('./modules/ranking/ranking.routes');
 
 const app = express();
 
-// Middlewares globais (permitem que o frontend Next.js converse com a gente)
-app.use(cors());
+// 🛡️ 1. HELMET: Esconde informações do servidor e previne ataques XSS
+app.use(helmet());
+
+// 🛡️ 2. RATE LIMITING: Bloqueia robôs e ataques de Força Bruta (DDoS)
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // Janela de 15 minutos
+  max: 150, // Limita a 150 requisições por IP a cada 15 minutos
+  message: { error: 'Muitas requisições deste IP, tente novamente em 15 minutos. 🛑' },
+  standardHeaders: true, 
+  legacyHeaders: false,
+});
+// Aplica o limite de requisições em todas as rotas da API
+app.use('/api', limiter);
+
+// 🛡️ 3. CORS: Configurado de forma mais estrita
+app.use(cors({
+  // Quando for pra produção (Vercel/Netlify), troque '*' pelo link do seu frontend real!
+  origin: process.env.FRONTEND_URL || '*', 
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  credentials: true
+}));
+
 app.use(express.json());
 
 // Rota de Teste (Health Check)
@@ -31,7 +54,7 @@ app.get('/api/health', async (req, res) => {
     
     res.status(200).json({ 
       status: 'online', 
-      message: 'Servidor da Plataforma rodando e conectado ao Supabase! 🚀' 
+      message: 'Servidor da Plataforma rodando, blindado e conectado ao Supabase! 🚀🛡️' 
     });
   } catch (error) {
     console.error('Erro no banco:', error);

@@ -25,6 +25,22 @@ const listarMinhasTurmas = async (req, res) => {
 
 // 🔥 NOVO: Atualizar o nome ou ano da turma
 const atualizarTurma = async (req, res) => {
+
+    const turma_id = req.params.id; // ou req.params.turma_id
+    const professor_id = req.usuario.id; // O ID de quem está tentando fazer a ação
+
+    // 🔥 TRAVA DE SEGURANÇA: Verifica se a turma PERTENCE a esse professor logado
+    const turmaValida = await prisma.turma.findFirst({
+      where: { 
+        id: turma_id,
+        professor_id: professor_id // Essa é a chave de ouro!
+      }
+    });
+
+    if (!turmaValida) {
+      return res.status(403).json({ error: 'Acesso Negado: Esta turma não pertence a você.' });
+    }
+
   try {
     const { id } = req.params;
     const { nome, ano_letivo } = req.body;
@@ -39,6 +55,21 @@ const atualizarTurma = async (req, res) => {
 
 // 🔥 NOVO: Deletar a turma (Apaga as matrículas antes para não quebrar o banco)
 const deletarTurma = async (req, res) => {
+  const turma_id = req.params.id; // ou req.params.turma_id
+    const professor_id = req.usuario.id; // O ID de quem está tentando fazer a ação
+
+    // 🔥 TRAVA DE SEGURANÇA: Verifica se a turma PERTENCE a esse professor logado
+    const turmaValida = await prisma.turma.findFirst({
+      where: { 
+        id: turma_id,
+        professor_id: professor_id // Essa é a chave de ouro!
+      }
+    });
+
+    if (!turmaValida) {
+      return res.status(403).json({ error: 'Acesso Negado: Esta turma não pertence a você.' });
+    }
+
   try {
     const { id } = req.params;
     await prisma.matricula.deleteMany({ where: { turma_id: id } });
@@ -48,6 +79,20 @@ const deletarTurma = async (req, res) => {
 };
 
 const matricularAluno = async (req, res) => {
+  const turma_id = req.params.id; // ou req.params.turma_id
+    const professor_id = req.usuario.id; // O ID de quem está tentando fazer a ação
+
+    // 🔥 TRAVA DE SEGURANÇA: Verifica se a turma PERTENCE a esse professor logado
+    const turmaValida = await prisma.turma.findFirst({
+      where: { 
+        id: turma_id,
+        professor_id: professor_id // Essa é a chave de ouro!
+      }
+    });
+
+    if (!turmaValida) {
+      return res.status(403).json({ error: 'Acesso Negado: Esta turma não pertence a você.' });
+    }
   try {
     const { turma_id } = req.params;
     const { aluno_id } = req.body;
@@ -68,6 +113,20 @@ const matricularAluno = async (req, res) => {
 
 // 🔥 NOVO: Expulsar/Remover aluno da turma
 const removerAlunoDaTurma = async (req, res) => {
+  const turma_id = req.params.id; // ou req.params.turma_id
+    const professor_id = req.usuario.id; // O ID de quem está tentando fazer a ação
+
+    // 🔥 TRAVA DE SEGURANÇA: Verifica se a turma PERTENCE a esse professor logado
+    const turmaValida = await prisma.turma.findFirst({
+      where: { 
+        id: turma_id,
+        professor_id: professor_id // Essa é a chave de ouro!
+      }
+    });
+
+    if (!turmaValida) {
+      return res.status(403).json({ error: 'Acesso Negado: Esta turma não pertence a você.' });
+    }
   try {
     const { turma_id, aluno_id } = req.params;
     await prisma.matricula.deleteMany({

@@ -1,17 +1,20 @@
 const express = require('express');
-const { verificarToken } = require('../../middlewares/auth.middleware');
 
-// 🔥 AJUSTE: Importamos os nomes EXATOS do controller
+// ✅ IMPORTAÇÃO ÚNICA do middleware
+const { verificarToken, apenasProfessores } = require('../../middlewares/auth.middleware');
+
+// 🔥 IMPORTAMOS OS NOMES EXATOS DO CONTROLLER
 const { obterMe, listarAlunos } = require('./usuarios.controller');
 
 const router = express.Router();
 
 // Rotas: /api/usuarios/...
 
-// 🔥 AJUSTE: Usamos obterMe no lugar de meuPerfil
+// Obtém os dados do usuário logado (aluno ou professor)
 router.get('/me', verificarToken, obterMe);
 
-// Essa rota já estava quase certa, agora vai funcionar!
-router.get('/alunos', verificarToken, listarAlunos);
+// 🔥 LISTAR ALUNOS (Blindado): Só quem é professor pode ver a lista com os e-mails!
+// Correção: Usamos direto a função 'listarAlunos' que importamos lá em cima
+router.get('/alunos', verificarToken, apenasProfessores, listarAlunos);
 
 module.exports = router;
