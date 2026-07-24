@@ -13,7 +13,7 @@ import {
 export default function Dashboard() {
   const [usuario, setUsuario] = useState(null);
   const [materias, setMaterias] = useState([]); 
-  const [missoes, setMissoes] = useState([]); // 🔥 Estado para as missões
+  const [missoes, setMissoes] = useState([]); //  Estado para as missões
   const [carregando, setCarregando] = useState(true);
   const router = useRouter();
 
@@ -28,7 +28,7 @@ export default function Dashboard() {
         const respostaMaterias = await api.get('/conteudo/materias');
         setMaterias(respostaMaterias.data);
 
-        // 🔥 Busca as missões no backend (Se a rota não existir, usamos um mock para não quebrar a tela)
+        //  Busca as missões no backend (Se a rota não existir, usamos um mock para não quebrar a tela)
         try {
           const respostaMissoes = await api.get('/missoes/diarias');
           setMissoes(respostaMissoes.data);
@@ -52,7 +52,7 @@ export default function Dashboard() {
     carregarDados();
   }, [router]);
 
-  // 🔥 Função para resgatar a missão e ganhar o XP
+  //  Função para resgatar a missão e ganhar o XP
   const resgatarMissao = async (missao) => {
     try {
       // Aqui você chamaria o backend: await api.post(`/missoes/${missao.id}/resgatar`);
@@ -140,7 +140,7 @@ export default function Dashboard() {
               </div>
               
               <div className="flex gap-4">
-                {/* 🔥 Foguinho Animado */}
+                {/*  Foguinho Animado */}
                 <div className={`flex items-center gap-2 text-orange-500 font-black text-xl bg-orange-50 px-4 py-2 rounded-2xl border-2 border-orange-100 shadow-sm ${usuario?.ofensiva > 0 ? 'animate-pulse' : 'grayscale opacity-50'}`}>
                   <Flame size={24} className="fill-orange-500" />
                   <span>{usuario?.ofensiva || 0}</span>
@@ -222,7 +222,7 @@ export default function Dashboard() {
                 </div>
               ))}
 
-              {/* 🔥 Card do Simulado (AGORA CLICÁVEL) */}
+              {/*  Card do Simulado (AGORA CLICÁVEL) */}
               <div 
                 onClick={() => router.push('/simulado')}
                 className="group bg-tiale-rosa rounded-[2rem] p-6 border-b-[8px] border-tiale-rosaescuro cursor-pointer active:border-b-0 active:translate-y-[8px] transition-all relative overflow-hidden flex flex-col justify-between min-h-[220px] text-white"
@@ -255,7 +255,7 @@ export default function Dashboard() {
                 </div>
               </div>
               
-              {/* 🔥 MISSÕES DINÂMICAS */}
+              {/*  MISSÕES DINÂMICAS */}
               <div className="space-y-5">
                 {missoes.map((missao) => {
                   const completada = missao.progresso >= missao.total;

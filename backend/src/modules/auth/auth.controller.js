@@ -5,14 +5,12 @@ const jwt = require('jsonwebtoken');
 // Cadastro de novos usuários
 const registrar = async (req, res) => {
   try {
-    // Pegamos todos os dados que vêm do Frontend
+    // 🔥 Removemos o CPF (LGPD) e não aceitamos o "papel" vindo da internet
     const { 
       nome, 
       email, 
       senha, 
-      papel, 
       data_nascimento, 
-      cpf_responsavel, 
       nome_responsavel 
     } = req.body;
 
@@ -32,9 +30,10 @@ const registrar = async (req, res) => {
         nome,
         email,
         senha_hash,
-        papel: papel || 'ALUNO', 
+        // 🔥 SEGURANÇA MÁXIMA: Todo mundo que se cadastra pela API vira ALUNO por padrão.
+        // Ninguém consegue forçar a criação de um ADMIN via código malicioso.
+        papel: 'ALUNO', 
         data_nascimento: data_nascimento ? new Date(data_nascimento) : null,
-        cpf_responsavel,
         nome_responsavel,
         xp: 0,
         ofensiva: 0,
@@ -87,9 +86,17 @@ const login = async (req, res) => {
       { expiresIn: '7d' }
     );
 
+    // 🔥 NOVO: Cofre httpOnly ativado!
+    res.cookie('token', token, {
+      httpOnly: true, // O JavaScript do Frontend NÃO consegue ler! (Proteção XSS)
+      secure: process.env.NODE_ENV === 'production', // Só trafega em HTTPS quando estiver em produção
+      sameSite: 'lax', // Proteção contra roubo de sessão em outras abas (CSRF)
+      maxAge: 7 * 24 * 60 * 60 * 1000 // Expira em 7 dias (mesmo tempo do JWT)
+    });
+
+    // Removemos o "token" do JSON. Agora ele só vai no Cookie!
     res.status(200).json({
       message: 'Login realizado com sucesso!',
-      token,
       usuario: { 
         id: usuario.id, nome: usuario.nome, email: usuario.email, 
         papel: usuario.papel, xp: usuario.xp, ofensiva: usuario.ofensiva, cristais: usuario.cristais 

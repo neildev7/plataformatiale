@@ -49,7 +49,31 @@ const listarAlunos = async (req, res) => {
   }
 };
 
+const deletarMinhaConta = async (req, res, next) => {
+  try {
+    // Pega o ID de quem está logado (protegido pelo Token)
+    const id = req.usuario.id;
+
+    // 🛡️ O poder do $transaction do Prisma: Ele tenta apagar tudo. 
+    // Se der erro no meio do caminho, ele desfaz tudo para não deixar o banco corrompido.
+    await prisma.$transaction([
+      prisma.resposta.deleteMany({ where: { aluno_id: id } }),
+      prisma.progresso.deleteMany({ where: { aluno_id: id } }),
+      prisma.matricula.deleteMany({ where: { aluno_id: id } }),
+      prisma.usuario.delete({ where: { id } })
+    ]);
+
+    // Como o nosso token agora vive no Cookie (httpOnly), nós mandamos o navegador destruir ele!
+    res.clearCookie('token');
+
+    res.status(200).json({ message: 'Seus dados foram permanentemente apagados da plataforma.' });
+  } catch (error) {
+    // Repassa o erro para o nosso novo Escrivão (Winston) anotar na caixa preta!
+    next(error); 
+  }
+};
+
 // A função atualizarUsuario fica para depois, vamos focar em fazer rodar agora.
 
 // 🔥 O SEGREDO: Exportamos as funções que DEFINIMOS acima
-module.exports = { obterMe, listarAlunos };
+module.exports = { obterMe, listarAlunos, deletarMinhaConta };

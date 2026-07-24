@@ -1,6 +1,7 @@
 import "./globals.css";
 import { Providers } from "./Providers"; 
-import SeletorIdioma from "../components/SeletorIdioma"; // <--- Importamos o componente isolado!
+import SeletorIdioma from "../components/SeletorIdioma"; 
+import BotaoAcessibilidade from '../components/BotaoAcessibilidade';
 
 export const metadata = {
   title: "Plataforma de Ensino",
@@ -11,6 +12,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="pt-BR">
       <body className="antialiased">
+        {/* O Providers já envelopa o LanguageProvider e outros contextos da sua aplicação */}
         <Providers>
           
           {/* LOGO GLOBAL FLUTUANTE */}
@@ -27,7 +29,11 @@ export default function RootLayout({ children }) {
             <SeletorIdioma />
           </div>
 
+          {/* CONTEÚDO PRINCIPAL (As telas do site) */}
           {children}
+          
+          {/* 🔥 O NOSSO EFEITO UAU AQUI! (Botão flutuante inferior esquerdo) */}
+          <BotaoAcessibilidade />
           
         </Providers>
       </body>

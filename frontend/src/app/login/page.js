@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import api from '../../services/api';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { Mail, Lock, Eye, EyeOff, Loader2, Sparkles, Volume2, GraduationCap } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, Loader2, Sparkles, Volume2 } from 'lucide-react';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -12,9 +12,6 @@ export default function Login() {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
-  
-  // 🔥 NOVO: Estado para alternar entre Aluno e Professor
-  const [modoProfessor, setModoProfessor] = useState(false);
   
   const router = useRouter();
   const { t, narrar } = useLanguage();
@@ -25,14 +22,14 @@ export default function Login() {
     setCarregando(true);
 
     try {
-      // Envia a flag isProfessor para o backend ativar a chave mestra (lendo do .env)
+      // 🛡️ LOGIN BLINDADO: Apenas e-mail e senha!
       const resposta = await api.post('/auth/login', { 
         email, 
-        senha,
-        isProfessor: modoProfessor 
+        senha
       });
       
-      localStorage.setItem('token', resposta.data.token);
+      // 🔥 NOVO: Não tentamos mais salvar o token, ele já está seguro no Cookie httpOnly!
+      // Mantemos no localStorage apenas os dados do usuário para mostrar o nome e foto na tela.
       localStorage.setItem('usuario', JSON.stringify(resposta.data.usuario));
       
       // Roteamento inteligente dependendo de quem logou
@@ -61,44 +58,23 @@ export default function Login() {
         <div className="text-center mb-8 relative">
           <button 
             type="button"
-            onClick={() => narrar(modoProfessor ? 'Acesso Docente. Insira sua chave.' : `${t('boasVindasLogin')} ${t('jornadaComeca')}`)}
+            onClick={() => narrar(`${t('boasVindasLogin')} ${t('jornadaComeca')}`)}
             className="absolute top-0 right-0 bg-gray-100 text-gray-500 p-3 rounded-full hover:bg-gray-200 hover:text-tiale-azul transition-colors shadow-sm"
             title={t('narrarTexto')}
           >
             <Volume2 size={24} />
           </button>
 
-          <div className={`w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 mt-4 transition-colors ${modoProfessor ? 'bg-slate-800' : 'bg-tiale-azul/10'}`}>
-            {modoProfessor ? (
-              <GraduationCap className="text-white w-10 h-10 animate-bounce" />
-            ) : (
-              <Sparkles className="text-tiale-azul w-10 h-10 animate-bounce" />
-            )}
+          <div className="w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 mt-4 transition-colors bg-tiale-azul/10">
+            <Sparkles className="text-tiale-azul w-10 h-10 animate-bounce" />
           </div>
+          
           <h1 className="text-3xl font-black text-gray-800 tracking-tight mb-2">
-            {modoProfessor ? 'Acesso Docente' : t('boasVindasLogin')}
+            {t('boasVindasLogin')}
           </h1>
           <p className="text-gray-500 font-bold">
-            {modoProfessor ? 'Insira a chave mestra para entrar.' : t('jornadaComeca')}
+            {t('jornadaComeca')}
           </p>
-        </div>
-
-        {/* 🌟 SELETOR: ALUNO OU PROFESSOR */}
-        <div className="flex bg-gray-100 rounded-2xl p-1 mb-8 shadow-inner">
-          <button
-            type="button"
-            onClick={() => setModoProfessor(false)}
-            className={`flex-1 py-3 rounded-xl font-black transition-all ${!modoProfessor ? 'bg-white text-tiale-azul shadow-sm border-2 border-gray-200' : 'text-gray-400 hover:text-gray-600'}`}
-          >
-            Sou Aluno
-          </button>
-          <button
-            type="button"
-            onClick={() => setModoProfessor(true)}
-            className={`flex-1 py-3 rounded-xl font-black transition-all ${modoProfessor ? 'bg-slate-800 text-white shadow-sm border-2 border-slate-900' : 'text-gray-400 hover:text-gray-600'}`}
-          >
-            Sou Professor
-          </button>
         </div>
 
         {erro && (
@@ -118,7 +94,7 @@ export default function Login() {
             </div>
             <input 
               type="email" 
-              placeholder={modoProfessor ? "E-mail do Professor" : t('placeholderEmail')}
+              placeholder={t('placeholderEmail')}
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -132,7 +108,7 @@ export default function Login() {
             </div>
             <input 
               type={mostrarSenha ? "text" : "password"} 
-              placeholder={modoProfessor ? "Chave Mestra" : t('placeholderSenha')}
+              placeholder={t('placeholderSenha')}
               required
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
@@ -147,20 +123,16 @@ export default function Login() {
             </button>
           </div>
 
-          {!modoProfessor && (
-            <div className="flex justify-end">
-              <button type="button" className="text-tiale-azul font-bold hover:underline">
-                {t('esqueciSenha')}
-              </button>
-            </div>
-          )}
+          <div className="flex justify-end">
+            <button type="button" className="text-tiale-azul font-bold hover:underline">
+              {t('esqueciSenha')}
+            </button>
+          </div>
 
           <button 
             type="submit" 
             disabled={carregando}
-            className={`w-full mt-2 text-white font-black py-4 rounded-2xl text-xl border-b-4 active:border-b-0 active:translate-y-1 transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed
-              ${modoProfessor ? 'bg-slate-800 hover:bg-slate-700 border-slate-900' : 'bg-tiale-azul hover:bg-tiale-azulescuro border-tiale-azulescuro'}
-            `}
+            className="w-full mt-2 text-white font-black py-4 rounded-2xl text-xl border-b-4 active:border-b-0 active:translate-y-1 transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed bg-tiale-azul hover:bg-tiale-azulescuro border-tiale-azulescuro"
           >
             {carregando ? (
               <>
@@ -174,19 +146,17 @@ export default function Login() {
 
         </form>
         
-        {/* BOTÃO DE CADASTRO FICA OCULTO NO MODO PROFESSOR */}
-        {!modoProfessor && (
-          <div className="mt-8 pt-6 border-t-2 border-gray-100 text-center animate-fade-in">
-            <p className="text-gray-500 font-bold mb-4">{t('semPerfil')}</p>
-            <button 
-              type="button" 
-              onClick={() => router.push('/cadastro')}
-              className="w-full bg-white text-tiale-azul border-2 border-gray-200 border-b-4 hover:bg-gray-50 font-black py-4 rounded-2xl text-xl active:border-b-2 active:translate-y-[2px] transition-all"
-            >
-              {t('criarConta')}
-            </button>
-          </div>
-        )}
+        {/* BOTÃO DE CADASTRO PARA OS ALUNOS */}
+        <div className="mt-8 pt-6 border-t-2 border-gray-100 text-center animate-fade-in">
+          <p className="text-gray-500 font-bold mb-4">{t('semPerfil')}</p>
+          <button 
+            type="button" 
+            onClick={() => router.push('/cadastro')}
+            className="w-full bg-white text-tiale-azul border-2 border-gray-200 border-b-4 hover:bg-gray-50 font-black py-4 rounded-2xl text-xl active:border-b-2 active:translate-y-[2px] transition-all"
+          >
+            {t('criarConta')}
+          </button>
+        </div>
 
       </div>
     </main>

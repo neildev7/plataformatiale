@@ -1,13 +1,12 @@
 'use client';
 
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 
 const LanguageContext = createContext();
 
 // O Grande Dicionário Global da Plataforma
 const dicionario = {
   pt: {
-
     boasVindasLogin: 'Bem-vindo!',
     jornadaComeca: 'Sua jornada de XP começa aqui.',
     placeholderEmail: 'Qual o seu e-mail?',
@@ -22,14 +21,12 @@ const dicionario = {
     descCadastro: 'Peça ajuda para um adulto se precisar.',
     nomeCompleto: 'Nome Completo',
     dataNascimento: 'Data de Nascimento',
-    cpf: 'CPF do Responsável',
     nomeResponsavel: 'Nome do Responsável',
     senhaConfirmar: 'Confirme sua Senha',
     btnCadastrar: 'Criar Meu Perfil!',
     jaTemConta: 'Já tem um perfil?',
     senhasNaoBatem: 'As senhas não são iguais!',
 
-    
     // Menu e Gerais
     bemVindo: 'Bem-vindo à Plataforma!',
     iniciar: 'Começar a Jogar!',
@@ -148,7 +145,6 @@ const dicionario = {
     descCadastro: 'Ask an adult for help if you need it.',
     nomeCompleto: 'Full Name',
     dataNascimento: 'Date of Birth',
-    cpf: 'Guardian SSN/ID',
     nomeResponsavel: 'Guardian Name',
     senhaConfirmar: 'Confirm your Password',
     btnCadastrar: 'Create My Profile!',
@@ -263,7 +259,6 @@ const dicionario = {
     descCadastro: 'Pide ayuda a un adulto si la necesitas.',
     nomeCompleto: 'Nombre Completo',
     dataNascimento: 'Fecha de Nacimiento',
-    cpf: 'DNI del Tutor',
     nomeResponsavel: 'Nombre del Tutor',
     senhaConfirmar: 'Confirma tu Contraseña',
     btnCadastrar: '¡Crear Mi Perfil!',
@@ -356,10 +351,29 @@ const dicionario = {
 };
 
 export const LanguageProvider = ({ children }) => {
-  const [idioma, setIdioma] = useState('pt');
+  const [idioma, setIdiomaState] = useState('pt');
+  const [montado, setMontado] = useState(false);
+
+  // 🔥 LÊ O IDIOMA SALVO QUANDO A PÁGINA CARREGA (Memória)
+  useEffect(() => {
+    setMontado(true);
+    const idiomaSalvo = localStorage.getItem('idioma_preferido');
+    if (idiomaSalvo && dicionario[idiomaSalvo]) {
+      setIdiomaState(idiomaSalvo);
+    }
+  }, []);
+
+  // 🔥 SALVA O IDIOMA QUANDO O ALUNO TROCA A BANDEIRINHA
+  const setIdioma = (novoIdioma) => {
+    setIdiomaState(novoIdioma);
+    localStorage.setItem('idioma_preferido', novoIdioma);
+  };
 
   // A função T busca a palavra no idioma atual
-  const t = (chave) => dicionario[idioma][chave] || chave;
+  const t = (chave) => {
+    if (!montado) return dicionario['pt'][chave] || chave; // Evita erro de hidratação no Next.js
+    return dicionario[idioma][chave] || chave;
+  };
 
   // A Inteligência do Narrador
   const narrar = (texto) => {
@@ -369,7 +383,8 @@ export const LanguageProvider = ({ children }) => {
       
       if (idioma === 'pt') utterance.lang = 'pt-BR';
       if (idioma === 'en') utterance.lang = 'en-US';
-      if (idioma === 'es') utterance.lang = 'es-ES';
+      // 🔥 TOQUE MÁGICO: Sotaque Latino-Americano para a Bolívia!
+      if (idioma === 'es') utterance.lang = 'es-MX'; 
       
       utterance.rate = 0.9; 
       window.speechSynthesis.speak(utterance);

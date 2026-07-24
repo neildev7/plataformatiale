@@ -6,7 +6,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import api from '../../services/api';
 import { 
   Home, Trophy, Store, User, Flame, Zap, Shield, 
-  Star, Settings, Medal, Volume2, Loader2, BookOpen
+  Star, Settings, Medal, Volume2, Loader2, BookOpen, AlertTriangle
 } from 'lucide-react';
 
 export default function Perfil() {
@@ -45,9 +45,33 @@ export default function Perfil() {
 
   const handleLogout = () => {
     if (window.confirm('Tem certeza que deseja sair?')) {
-      localStorage.removeItem('token');
+      // Como o token agora vive no Cookie seguro, nós só limpamos os dados da tela
       localStorage.removeItem('usuario');
+      // E mandamos pro login (lá o backend vai barrar se o cookie expirar)
       router.push('/login');
+    }
+  };
+
+  // 🔥 NOVO: Ação de Deleção LGPD (Direito ao Esquecimento)
+  const handleExcluirConta = async () => {
+    const confirmacao1 = window.confirm('🚨 ATENÇÃO! Você tem certeza absoluta?');
+    if (confirmacao1) {
+      const confirmacao2 = window.confirm('Essa ação vai apagar TODO o seu progresso, cristais e histórico para sempre. NÃO TEM VOLTA. Deseja mesmo excluir?');
+      
+      if (confirmacao2) {
+        try {
+          setCarregando(true);
+          // Chama a nossa rota blindada do backend que apaga tudo em cascata
+          await api.delete('/usuarios/me');
+          
+          // Limpa o navegador e expulsa o usuário
+          localStorage.removeItem('usuario');
+          router.push('/login');
+        } catch (error) {
+          alert('Erro ao excluir conta. Tente novamente mais tarde.');
+          setCarregando(false);
+        }
+      }
     }
   };
 
@@ -165,7 +189,6 @@ export default function Perfil() {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                
                 {/* Card Ofensiva */}
                 <div className="bg-white p-6 rounded-3xl border-2 border-gray-100 border-b-[6px] border-b-gray-200 flex flex-col items-center text-center">
                   <Flame size={36} className="text-orange-500 fill-orange-500 mb-2 drop-shadow-sm" />
@@ -193,7 +216,6 @@ export default function Perfil() {
                   <p className="text-3xl font-black text-gray-800">1</p>
                   <p className="text-gray-500 font-bold text-sm uppercase tracking-wider mt-1">{t('vezesTop3')}</p>
                 </div>
-
               </div>
             </section>
 
@@ -207,7 +229,7 @@ export default function Perfil() {
 
               <div className="bg-white p-6 rounded-[2rem] border-2 border-gray-100 shadow-sm space-y-6">
                 
-                {/* Conquista 1 (Baseada na Ofensiva) */}
+                {/* Conquista 1 */}
                 <div 
                   onClick={() => narrar(`${t('fogoAmigo')}. ${t('descFogo')}`)}
                   className={`flex items-center gap-4 cursor-pointer p-2 rounded-xl transition-colors ${usuario?.ofensiva > 0 ? 'hover:bg-gray-50' : 'opacity-50 grayscale'}`}
@@ -226,7 +248,7 @@ export default function Perfil() {
                   </div>
                 </div>
 
-                {/* Conquista 2 (Baseada no XP) */}
+                {/* Conquista 2 */}
                 <div 
                   onClick={() => narrar(`${t('cacadorXp')}. ${t('descCacador')}`)}
                   className="flex items-center gap-4 cursor-pointer hover:bg-gray-50 p-2 rounded-xl transition-colors"
@@ -244,7 +266,7 @@ export default function Perfil() {
                   </div>
                 </div>
 
-                {/* Conquista 3 (Bloqueada) */}
+                {/* Conquista 3 */}
                 <div className="flex items-center gap-4 opacity-50 grayscale p-2">
                   <div className="w-20 h-20 bg-gray-200 rounded-full border-b-[6px] border-gray-300 flex items-center justify-center flex-shrink-0">
                     <Shield size={36} className="text-gray-400" />
@@ -258,8 +280,29 @@ export default function Perfil() {
 
               </div>
             </section>
-
           </div>
+
+          {/* 🔥 ZONA DE PERIGO (LGPD - Exclusão de Conta) */}
+          <section className="mt-12 mb-8">
+            <div className="bg-red-50 border-2 border-red-200 rounded-[2rem] p-6 flex flex-col sm:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-4 text-center sm:text-left">
+                <div className="bg-red-100 p-3 rounded-full flex-shrink-0 mx-auto sm:mx-0">
+                  <AlertTriangle className="text-red-500" size={32} />
+                </div>
+                <div>
+                  <h3 className="font-black text-xl text-red-700">Zona de Perigo</h3>
+                  <p className="text-red-600 font-bold text-sm">Ao excluir sua conta, você perderá todo o seu progresso permanentemente.</p>
+                </div>
+              </div>
+              <button 
+                onClick={handleExcluirConta}
+                className="w-full sm:w-auto px-6 py-3 bg-white text-red-600 font-black border-2 border-red-200 border-b-4 active:border-b-2 active:translate-y-[2px] hover:bg-red-50 rounded-xl transition-all whitespace-nowrap"
+              >
+                Excluir Minha Conta
+              </button>
+            </div>
+          </section>
+
         </div>
       </main>
 

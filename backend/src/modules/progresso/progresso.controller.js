@@ -3,12 +3,22 @@ const prisma = require('../../config/prisma');
 // Salva o quanto o aluno assistiu de uma aula ou completou de um módulo
 const atualizarProgresso = async (req, res) => {
   try {
-    const { referencia_id, percentual } = req.body;
+    // 🔥 CORREÇÃO: O Frontend pode estar mandando 'referencia_id' ou 'aula_id'. 
+    // Nós pegamos o que vier, mas usamos como 'aula_id' para o Banco de Dados!
+    const aula_id = req.body.aula_id || req.body.referencia_id;
+    const { percentual } = req.body;
     const aluno_id = req.usuario.id;
 
-    // Tenta achar o progresso atual. Se não existir, o Prisma cria um novo (Upsert)
+    if (!aula_id) {
+      return res.status(400).json({ error: 'O ID da aula é obrigatório.' });
+    }
+
+    // Tenta achar o progresso atual.
     const progressoAtualizado = await prisma.progresso.findFirst({
-      where: { aluno_id, referencia_id }
+      where: { 
+        aluno_id: aluno_id, 
+        aula_id: aula_id // ← Aqui estava o erro! Agora está chamando a coluna certa.
+      }
     });
 
     if (progressoAtualizado) {
@@ -18,7 +28,12 @@ const atualizarProgresso = async (req, res) => {
       });
     } else {
       await prisma.progresso.create({
-        data: { aluno_id, referencia_id, percentual, concluido_em: percentual >= 100 ? new Date() : null }
+        data: { 
+          aluno_id: aluno_id, 
+          aula_id: aula_id, // ← E aqui também, chamando a coluna certa!
+          percentual, 
+          concluido_em: percentual >= 100 ? new Date() : null 
+        }
       });
     }
 

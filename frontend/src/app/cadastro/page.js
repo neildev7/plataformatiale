@@ -6,7 +6,7 @@ import api from '../../services/api';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { 
   Mail, Lock, Eye, EyeOff, Loader2, Sparkles, Volume2, 
-  User, Calendar, CreditCard, Users, ArrowLeft, 
+  User, Calendar, Users, ArrowLeft, 
   CheckCircle, AlertOctagon, ShieldCheck
 } from 'lucide-react';
 
@@ -14,15 +14,15 @@ export default function Cadastro() {
   const router = useRouter();
   const { t, narrar } = useLanguage();
 
+  // 🔥 ESTADO LIMPO: Tchau, CPF! Olá, LGPD!
   const [form, setForm] = useState({
     nome: '',
     dataNascimento: '',
-    cpfResponsavel: '',
     nomeResponsavel: '',
     email: '',
     senha: '',
     confirmarSenha: '',
-    aceiteLGPD: false // 🔥 NOVO: LGPD e Segurança Infantil
+    aceiteLGPD: false 
   });
 
   const [mostrarSenha, setMostrarSenha] = useState(false);
@@ -56,10 +56,10 @@ export default function Cadastro() {
     try {
       const dataFormatadaPrisma = new Date(form.dataNascimento).toISOString();
 
+      // 🔥 ENVIO LIMPO PARA A API (Sem CPF)
       await api.post('/auth/registrar', {
         nome: form.nome,
         data_nascimento: dataFormatadaPrisma, 
-        cpf_responsavel: form.cpfResponsavel,
         nome_responsavel: form.nomeResponsavel,
         email: form.email,
         senha: form.senha
@@ -153,26 +153,14 @@ export default function Cadastro() {
               />
             </div>
 
-            {/* Nome do Responsável */}
-            <div className="relative group">
+            {/* Nome do Responsável (Agora ocupa a linha toda nas telas grandes pra ficar bonito!) */}
+            <div className="relative group md:col-span-2">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                 <Users className="text-gray-400 group-focus-within:text-tiale-azul transition-colors" size={20} />
               </div>
               <input 
                 type="text" name="nomeResponsavel" required value={form.nomeResponsavel} onChange={handleChange}
                 placeholder={t('nomeResponsavel') || 'Nome do Responsável'}
-                className="w-full bg-gray-50 text-gray-800 font-bold py-3 pr-4 pl-12 rounded-2xl border-2 border-gray-200 focus:border-tiale-azul focus:bg-tiale-azul/5 outline-none transition-all placeholder-gray-400"
-              />
-            </div>
-
-            {/* CPF do Responsável */}
-            <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <CreditCard className="text-gray-400 group-focus-within:text-tiale-azul transition-colors" size={20} />
-              </div>
-              <input 
-                type="text" name="cpfResponsavel" required value={form.cpfResponsavel} onChange={handleChange}
-                placeholder={t('cpf') || 'CPF do Responsável'}
                 className="w-full bg-gray-50 text-gray-800 font-bold py-3 pr-4 pl-12 rounded-2xl border-2 border-gray-200 focus:border-tiale-azul focus:bg-tiale-azul/5 outline-none transition-all placeholder-gray-400"
               />
             </div>

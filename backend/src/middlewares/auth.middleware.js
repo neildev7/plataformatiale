@@ -1,23 +1,16 @@
 const jwt = require('jsonwebtoken');
 
 const verificarToken = (req, res, next) => {
-  // Pega o token do cabeçalho da requisição
-  const authHeader = req.headers.authorization;
+  // 🔥 NOVO: Agora o Segurança puxa o token magicamente do cofre do Cookie!
+  // Usamos req.cookies.token (precisa do cookie-parser ativado no app.js)
+  const token = req.cookies?.token;
 
-  if (!authHeader) {
-    return res.status(401).json({ error: 'Acesso negado. Token não fornecido.' });
+  if (!token) {
+    return res.status(401).json({ error: 'Acesso negado. Token não fornecido ou cookie ausente.' });
   }
-
-  // O padrão é "Bearer [TOKEN]", então nós separamos para pegar só a chave
-  const partes = authHeader.split(' ');
-  if (partes.length !== 2 || partes[0] !== 'Bearer') {
-    return res.status(401).json({ error: 'Erro no formato do token.' });
-  }
-
-  const token = partes[1];
 
   try {
-    // 🔥 AUDITORIA RESOLVIDA: Sem fallback inseguro! Puxa direto do .env
+    // 🔥 Mantemos sua auditoria resolvida: Sem fallback inseguro! 
     const segredo = process.env.JWT_SECRET;
     
     if (!segredo) {
